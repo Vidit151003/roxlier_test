@@ -15,58 +15,65 @@ export default function StoreDetail() {
   useEffect(() => {
     Promise.all([getStore(id), getStoreRatings(id)])
       .then(([s, r]) => { setStore(s.data); setRatings(r.data); })
-      .catch(() => setError('Failed to load store'))
+      .catch(() => setError('Could not load store'))
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="spinner" style={{ marginTop: 80 }}></div>;
+  if (loading) return <div className="spinner">Loading…</div>;
   if (error) return <div className="page"><div className="alert alert-error">{error}</div></div>;
 
   return (
     <>
-      <nav className="navbar">
-        <a className="navbar-brand" href="#">⭐ RateStore</a>
-        <div className="navbar-actions">
-          <span className="navbar-user">👑 {auth?.user?.name}</span>
+      <nav className="nav">
+        <a className="nav-brand" href="#">RateStore</a>
+        <div className="nav-right">
+          <span className="nav-user">{auth?.user?.name}</span>
         </div>
       </nav>
       <div className="page">
-        <button className="back-link" onClick={() => nav('/admin')}>← Back to Dashboard</button>
-        <h1 className="page-title">{store.name}</h1>
-        <p className="page-subtitle">{store.email}</p>
+        <button className="back" onClick={() => nav('/admin')}>← Dashboard</button>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 20, marginBottom: 32 }}>
-          <div className="stat-card"><div className="stat-value">{store.averageRating ?? '—'}</div><div className="stat-label">Avg Rating</div></div>
-          <div className="stat-card"><div className="stat-value">{ratings?.count ?? 0}</div><div className="stat-label">Total Ratings</div></div>
+        <h1 className="page-title">{store.name}</h1>
+        <p className="page-sub">{store.email}</p>
+
+        <div className="stats-row">
+          <div className="stat">
+            <div className="stat-num">{store.averageRating ?? '—'}</div>
+            <div className="stat-label">Avg rating</div>
+          </div>
+          <div className="stat">
+            <div className="stat-num">{ratings?.count ?? 0}</div>
+            <div className="stat-label">Ratings</div>
+          </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 32 }}>
-          <div className="card">
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Address</div>
+        <div className="meta-grid">
+          <div className="meta-box">
+            <div className="meta-label">Address</div>
             <div>{store.address || '—'}</div>
           </div>
-          <div className="card">
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Owner</div>
+          <div className="meta-box">
+            <div className="meta-label">Owner</div>
             <div>{store.owner ? `${store.owner.name} (${store.owner.email})` : '—'}</div>
           </div>
         </div>
 
-        <div className="card">
-          <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>Customer Ratings</h2>
-          {!ratings?.ratings || ratings.ratings.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No ratings yet.</p>
+        <div className="section">
+          <h2>Ratings</h2>
+          {!ratings?.ratings?.length ? (
+            <p style={{ color: 'var(--muted)', fontSize: '0.875rem' }}>No ratings yet.</p>
           ) : (
-            <div className="table-wrap">
+            <div className="tbl-wrap">
               <table>
                 <thead>
                   <tr><th>User</th><th>Email</th><th>Rating</th><th>Date</th></tr>
                 </thead>
                 <tbody>
-                  {ratings.ratings.map((r) => (
-                    <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => r.user && nav(`/admin/users/${r.user.id}`)}>
+                  {ratings.ratings.map(r => (
+                    <tr key={r.id} style={{ cursor: r.user ? 'pointer' : 'default' }} onClick={() => r.user && nav(`/admin/users/${r.user.id}`)}>
                       <td>{r.user?.name ?? '—'}</td>
                       <td>{r.user?.email ?? '—'}</td>
-                      <td>{'⭐'.repeat(r.rating)} ({r.rating})</td>
+                      <td>{'★'.repeat(r.rating)} ({r.rating})</td>
                       <td>{new Date(r.createdAt).toLocaleDateString()}</td>
                     </tr>
                   ))}

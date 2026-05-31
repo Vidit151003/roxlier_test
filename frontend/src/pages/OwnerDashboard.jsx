@@ -7,9 +7,9 @@ export default function OwnerDashboard() {
   const { auth, logout } = useAuth();
   const nav = useNavigate();
   const [stores, setStores] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [ratingData, setRatingData] = useState(null);
-  const [pwForm, setPwForm] = useState({ oldPassword: '', newPassword: '' });
+  const [picked, setPicked] = useState(null);
+  const [ratings, setRatings] = useState(null);
+  const [pw, setPw] = useState({ oldPassword: '', newPassword: '' });
   const [modal, setModal] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -18,30 +18,29 @@ export default function OwnerDashboard() {
   const loadStores = useCallback(async () => {
     try {
       const { data } = await getStores();
-      // filter only stores owned by this user
-      const mine = data.filter((s) => s.owner_id === auth?.user?.id);
+      const mine = data.filter(s => s.owner_id === auth?.user?.id);
       setStores(mine);
-      if (mine.length > 0 && !selected) selectStore(mine[0]);
+      if (mine.length > 0) selectStore(mine[0]);
     } catch {}
     setLoading(false);
   }, [auth]);
 
   const selectStore = async (store) => {
-    setSelected(store);
+    setPicked(store);
     try {
       const { data } = await getStoreRatings(store.id);
-      setRatingData(data);
-    } catch { setRatingData(null); }
+      setRatings(data);
+    } catch { setRatings(null); }
   };
 
   useEffect(() => { loadStores(); }, [loadStores]);
 
-  const submitPw = async (e) => {
+  const savePw = async (e) => {
     e.preventDefault(); setError(''); setMsg('');
     try {
-      await updatePassword(pwForm);
-      setMsg('Password updated!');
-      setPwForm({ oldPassword: '', newPassword: '' });
+      await updatePassword(pw);
+      setMsg('Password updated.');
+      setPw({ oldPassword: '', newPassword: '' });
       setTimeout(() => setModal(false), 1200);
     } catch (err) {
       const m = err.response?.data?.message || 'Failed';
@@ -49,69 +48,73 @@ export default function OwnerDashboard() {
     }
   };
 
-  if (loading) return <div className="spinner" style={{ marginTop: 80 }}></div>;
+  if (loading) return <div className="spinner">Loading…</div>;
 
   return (
     <>
-      <nav className="navbar">
-        <a className="navbar-brand" href="#">⭐ RateStore</a>
-        <div className="navbar-actions">
-          <button className="btn btn-secondary btn-sm" onClick={() => { setModal(true); setError(''); setMsg(''); }}>Change Password</button>
-          <span className="navbar-user">🏪 {auth?.user?.name}</span>
-          <button className="btn btn-secondary btn-sm" onClick={() => { logout(); nav('/login'); }}>Logout</button>
+      <nav className="nav">
+        <a className="nav-brand" href="#">RateStore</a>
+        <div className="nav-right">
+          <button className="btn btn-ghost btn-sm" onClick={() => { setModal(true); setError(''); setMsg(''); }}>Change password</button>
+          <span className="nav-user">{auth?.user?.name}</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => { logout(); nav('/login'); }}>Sign out</button>
         </div>
       </nav>
 
       <div className="page">
-        <h1 className="page-title">Owner Dashboard</h1>
-        <p className="page-subtitle">Monitor your store ratings and customer feedback</p>
+        <h1 className="page-title">My store</h1>
+        <p className="page-sub">Ratings and customer feedback</p>
 
         {stores.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: '60px' }}>
-            <p style={{ color: 'var(--text-muted)' }}>You don't own any stores yet. Contact an admin to assign you as a store owner.</p>
+          <div className="section empty">
+            No stores assigned to your account. Contact an admin.
           </div>
         ) : (
           <>
             {stores.length > 1 && (
-              <div className="tabs" style={{ marginBottom: 24 }}>
-                {stores.map((s) => (
-                  <button key={s.id} className={`tab ${selected?.id === s.id ? 'active' : ''}`} onClick={() => selectStore(s)}>
+              <div className="tabs">
+                {stores.map(s => (
+                  <button
+                    key={s.id}
+                    className={`tab ${picked?.id === s.id ? 'on' : ''}`}
+                    onClick={() => selectStore(s)}
+                  >
                     {s.name}
                   </button>
                 ))}
               </div>
             )}
 
-            {selected && (
+            {picked && (
               <>
-                <div className="stats-grid" style={{ marginBottom: 24 }}>
-                  <div className="stat-card">
-                    <div className="stat-value">{ratingData?.averageRating ?? '—'}</div>
-                    <div className="stat-label">Average Rating</div>
+                <div className="stats-row">
+                  <div className="stat">
+                    <div className="stat-num">{ratings?.averageRating ?? '—'}</div>
+                    <div className="stat-label">Average rating</div>
                   </div>
-                  <div className="stat-card">
-                    <div className="stat-value">{ratingData?.count ?? 0}</div>
-                    <div className="stat-label">Total Reviews</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 24 }}>
-                  <div className="card">
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Store Email</div>
-                    <div>{selected.email}</div>
-                  </div>
-                  <div className="card">
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Address</div>
-                    <div>{selected.address || '—'}</div>
+                  <div className="stat">
+                    <div className="stat-num">{ratings?.count ?? 0}</div>
+                    <div className="stat-label">Reviews</div>
                   </div>
                 </div>
 
-                <div className="card">
-                  <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>Customer Reviews</h2>
-                  {!ratingData?.ratings || ratingData.ratings.length === 0 ? (
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No reviews yet.</p>
+                <div className="meta-grid">
+                  <div className="meta-box">
+                    <div className="meta-label">Email</div>
+                    <div>{picked.email}</div>
+                  </div>
+                  <div className="meta-box">
+                    <div className="meta-label">Address</div>
+                    <div>{picked.address || '—'}</div>
+                  </div>
+                </div>
+
+                <div className="section">
+                  <h2>Customer reviews</h2>
+                  {!ratings?.ratings?.length ? (
+                    <p className="empty" style={{ padding: '16px 0' }}>No reviews yet.</p>
                   ) : (
-                    <div className="table-wrap">
+                    <div className="tbl-wrap">
                       <table>
                         <thead>
                           <tr>
@@ -122,13 +125,13 @@ export default function OwnerDashboard() {
                           </tr>
                         </thead>
                         <tbody>
-                          {ratingData.ratings.map((r) => (
+                          {ratings.ratings.map(r => (
                             <tr key={r.id}>
                               <td>{r.user?.name ?? '—'}</td>
                               <td>{r.user?.email ?? '—'}</td>
                               <td>
-                                <span style={{ color: 'var(--warning)' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
-                                <span style={{ marginLeft: 6, color: 'var(--text-muted)', fontSize: '0.8rem' }}>({r.rating}/5)</span>
+                                <span style={{ color: 'var(--amber)' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+                                <span style={{ marginLeft: 6, color: 'var(--muted)', fontSize: '0.8rem' }}>{r.rating}/5</span>
                               </td>
                               <td>{new Date(r.createdAt).toLocaleDateString()}</td>
                             </tr>
@@ -145,26 +148,26 @@ export default function OwnerDashboard() {
       </div>
 
       {modal && (
-        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setModal(false)}>
+        <div className="overlay" onClick={e => e.target === e.currentTarget && setModal(false)}>
           <div className="modal">
-            <div className="modal-header">
-              <span className="modal-title">Change Password</span>
+            <div className="modal-head">
+              <h2>Change password</h2>
               <button className="modal-close" onClick={() => setModal(false)}>✕</button>
             </div>
             {error && <div className="alert alert-error">{error}</div>}
-            {msg && <div className="alert alert-success">{msg}</div>}
-            <form onSubmit={submitPw}>
-              <div className="form-group">
-                <label className="form-label">Current Password</label>
-                <input id="owner-old-pw" type="password" className="form-input" value={pwForm.oldPassword} onChange={(e) => setPwForm({ ...pwForm, oldPassword: e.target.value })} required />
+            {msg && <div className="alert alert-ok">{msg}</div>}
+            <form onSubmit={savePw}>
+              <div className="field">
+                <label htmlFor="owner-old-pw">Current password</label>
+                <input id="owner-old-pw" type="password" value={pw.oldPassword} onChange={e => setPw({ ...pw, oldPassword: e.target.value })} required />
               </div>
-              <div className="form-group">
-                <label className="form-label">New Password <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>(8–16 chars)</span></label>
-                <input id="owner-new-pw" type="password" className="form-input" value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} required minLength={8} maxLength={16} />
+              <div className="field">
+                <label htmlFor="owner-new-pw">New password <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(8–16 chars)</span></label>
+                <input id="owner-new-pw" type="password" value={pw.newPassword} onChange={e => setPw({ ...pw, newPassword: e.target.value })} required minLength={8} maxLength={16} />
               </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setModal(false)}>Cancel</button>
-                <button id="owner-pw-submit" type="submit" className="btn btn-primary">Update Password</button>
+              <div className="modal-foot">
+                <button type="button" className="btn btn-ghost" onClick={() => setModal(false)}>Cancel</button>
+                <button id="owner-pw-submit" type="submit" className="btn btn-primary">Update</button>
               </div>
             </form>
           </div>

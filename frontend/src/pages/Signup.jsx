@@ -6,10 +6,10 @@ export default function Signup() {
   const nav = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', address: '' });
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [ok, setOk] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -17,7 +17,7 @@ export default function Signup() {
     setLoading(true);
     try {
       await signup(form);
-      setSuccess('Account created! Redirecting to login…');
+      setOk('Account created. Redirecting…');
       setTimeout(() => nav('/login'), 1500);
     } catch (err) {
       const msg = err.response?.data?.message;
@@ -28,40 +28,46 @@ export default function Signup() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-logo">
-          <h1>⭐ RateStore</h1>
-          <p>Create your account</p>
+    <div className="auth-wrap">
+      <div className="auth-box">
+        <div className="auth-head">
+          <h1>RateStore</h1>
+          <p>Create an account</p>
         </div>
+
         {error && <div className="alert alert-error">{error}</div>}
-        {success && <div className="alert alert-success">{success}</div>}
+        {ok && <div className="alert alert-ok">{ok}</div>}
+
         <form onSubmit={submit}>
-          <div className="form-group">
-            <label className="form-label">Full Name</label>
-            <input id="signup-name" name="name" className="form-input" placeholder="John Doe" value={form.name} onChange={handle} required minLength={2} maxLength={60} />
+          <div className="field">
+            <label htmlFor="signup-name">Full name</label>
+            <input id="signup-name" name="name" placeholder="Jane Smith" value={form.name} onChange={set} required minLength={2} maxLength={60} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Email</label>
-            <input id="signup-email" name="email" type="email" className="form-input" placeholder="you@example.com" value={form.email} onChange={handle} required />
+          <div className="field">
+            <label htmlFor="signup-email">Email</label>
+            <input id="signup-email" name="email" type="email" placeholder="you@example.com" value={form.email} onChange={set} required />
           </div>
-          <div className="form-group">
-            <label className="form-label">Password <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>(8–16 chars)</span></label>
-            <input id="signup-password" name="password" type="password" className="form-input" placeholder="••••••••" value={form.password} onChange={handle} required minLength={8} maxLength={16} />
+          <div className="field">
+            <label htmlFor="signup-password">Password <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(8–16 chars)</span></label>
+            <input id="signup-password" name="password" type="password" placeholder="••••••••" value={form.password} onChange={set} required minLength={8} maxLength={16} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Address <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>(optional)</span></label>
-            <input id="signup-address" name="address" className="form-input" placeholder="123 Main St, City" value={form.address} onChange={handle} maxLength={400} />
+          <div className="field">
+            <label htmlFor="signup-address">Address <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span></label>
+            <input id="signup-address" name="address" placeholder="123 Main St" value={form.address} onChange={set} maxLength={400} />
           </div>
-          <button id="signup-submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-            {loading ? 'Creating account…' : 'Create Account'}
+          <button
+            id="signup-submit"
+            className="btn btn-primary"
+            style={{ width: '100%', justifyContent: 'center' }}
+            disabled={loading}
+          >
+            {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
-        <div className="divider" />
-        <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-          Already have an account?{' '}
-          <Link to="/login" className="link">Sign in</Link>
-        </p>
+
+        <div className="auth-footer">
+          Already have an account? <Link to="/login" className="link">Sign in</Link>
+        </div>
       </div>
     </div>
   );

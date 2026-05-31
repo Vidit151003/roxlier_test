@@ -10,7 +10,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -31,49 +31,53 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-logo">
-          <h1>⭐ RateStore</h1>
-          <p>Sign in to your account</p>
+    <div className="auth-wrap">
+      <div className="auth-box">
+        <div className="auth-head">
+          <h1>RateStore</h1>
+          <p>Sign in to continue</p>
         </div>
+
         {error && <div className="alert alert-error">{error}</div>}
+
         <form onSubmit={submit}>
-          <div className="form-group">
-            <label className="form-label">Email</label>
+          <div className="field">
+            <label htmlFor="login-email">Email</label>
             <input
               id="login-email"
               name="email"
               type="email"
-              className="form-input"
               placeholder="you@example.com"
               value={form.email}
-              onChange={handle}
+              onChange={set}
               required
             />
           </div>
-          <div className="form-group">
-            <label className="form-label">Password</label>
+          <div className="field">
+            <label htmlFor="login-password">Password</label>
             <input
               id="login-password"
               name="password"
               type="password"
-              className="form-input"
               placeholder="••••••••"
               value={form.password}
-              onChange={handle}
+              onChange={set}
               required
             />
           </div>
-          <button id="login-submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-            {loading ? 'Signing in…' : 'Sign In'}
+          <button
+            id="login-submit"
+            className="btn btn-primary"
+            style={{ width: '100%', justifyContent: 'center' }}
+            disabled={loading}
+          >
+            {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <div className="divider" />
-        <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-          Don't have an account?{' '}
-          <Link to="/signup" className="link">Sign up</Link>
-        </p>
+
+        <div className="auth-footer">
+          No account? <Link to="/signup" className="link">Sign up</Link>
+        </div>
       </div>
     </div>
   );
